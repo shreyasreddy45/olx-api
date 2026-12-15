@@ -8,7 +8,6 @@ import (
 
 type Config struct {
 	Port string
-	Env  string
 }
 
 func MustLoad() Config {
@@ -17,11 +16,11 @@ func MustLoad() Config {
 	if port == "" {
 		panic("PORT environment variable is required")
 	}
-	if env := os.Getenv("ENV"); env == "" {
+	/*env := os.Getenv("ENV")
+	if env == "" {
 		panic("ENV environment variable is required")
-	}
+	}*/
 	return Config{
 		Port: port,
-		Env:  env,
 	}
 }
