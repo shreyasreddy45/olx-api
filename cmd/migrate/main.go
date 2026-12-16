@@ -18,14 +18,17 @@ func main() {
 	m, err := migrate.New(
 		"file://migrations",
 		config.MustLoad().DatabaseURL)
-
+	if err != nil {
+		log.Fatal(err)
+	}
 	switch os.Args[1] {
 	case "up":
+		err := m.Up()
 		if err != nil {
 			log.Fatal(err)
 		}
 	case "down":
-		err := m.Down()
+		err := m.Steps(-1)
 		if err != nil {
 			log.Fatal(err)
 		}
