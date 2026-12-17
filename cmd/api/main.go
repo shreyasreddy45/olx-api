@@ -18,10 +18,13 @@ func main() {
 	}
 	fmt.Println("Connected to database successfully")
 	fmt.Println("starting server on port", cfg.Port)
+
+	ls := handlers.NewListingHandler(db)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", handlers.HealthHandler)
-	mux.HandleFunc("GET /listings", handlers.ListingsHandler(db))
+	mux.HandleFunc("GET /listings", ls.List)
+	mux.HandleFunc("DELETE /listings/{id}", ls.Delete)
 	srv := http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      mux,
