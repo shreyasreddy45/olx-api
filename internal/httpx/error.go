@@ -8,8 +8,9 @@ import (
 type Code string
 
 const (
-	CodeInvalidID    Code = "invalid_id"
-	CodeInternalEror Code = "internal_error"
+	CodeInvalidID     Code = "invalid_id"
+	CodeInternalEror  Code = "internal_error"
+	CodeMalFormedJSON Code = "invalid request json body"
 )
 
 type errorEnvolpe struct {

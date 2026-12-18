@@ -83,3 +83,30 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	requestId := middleware.RequestIdKeyFromContext(ctx)
+	var req listing
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		lh.logger.Error("failed to decode", "request_id", requestId, "error", err)
+		httpx.Error(w, http.StatusBadRequest, "invalid body", httpx.CodeMalFormedJSON)
+		return
+	}
+	row := lh.db.QueryRowContext(ctx,
+		"INSERT INTO listings (title,description,price,city,status) values ($1,$2,$3,$4,$5) RETURNING id",
+		req.Title, req.Description, req.Price, req.City, req.Status)
+
+	var id string
+	if err := row.Scan(&id); err != nil {
+		lh.logger.Error("failed to insert", "request_id", requestId, "error", err)
+		httpx.Error(w, http.StatusInternalServerError, "internal server error", httpx.CodeInternalEror)
+		return
+	}
+	lh.logger.Info("listing created", "request_id", requestId, "id", id)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"id": id,
+	})
+}

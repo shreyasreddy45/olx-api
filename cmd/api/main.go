@@ -10,6 +10,7 @@ import (
 	"github.com/shreyasreddy45/olx-api/internal/config"
 	"github.com/shreyasreddy45/olx-api/internal/db"
 	"github.com/shreyasreddy45/olx-api/internal/handlers"
+	"github.com/shreyasreddy45/olx-api/internal/middleware"
 )
 
 func main() {
@@ -18,11 +19,11 @@ func main() {
 	if err != nil {
 		panic(fmt.Sprintf("Error connecting to database: %v", err))
 	}
-	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+	jsonHandler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		AddSource: true,
 		Level:     slog.LevelDebug,
 	})
-	logger := slog.New(handler)
+	logger := slog.New(jsonHandler)
 	slog.SetDefault(logger)
 	fmt.Println("Connected to database successfully")
 	fmt.Println("starting server on port", cfg.Port)
@@ -33,9 +34,12 @@ func main() {
 	mux.HandleFunc("GET /healthz", handlers.HealthHandler)
 	mux.HandleFunc("GET /listings", ls.List)
 	mux.HandleFunc("DELETE /listings/{id}", ls.Delete)
+	mux.HandleFunc("POST /listings", ls.Create)
+
+	handler := middleware.RequestId(mux)
 	srv := http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      mux,
+		Handler:      handler,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
