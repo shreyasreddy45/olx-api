@@ -26,5 +26,9 @@ func RequestId(next http.Handler) http.Handler {
 }
 
 func RequestIdKeyFromContext(ctx context.Context) string {
-	return ctx.Value(requestIdKey).(string)
+	id, ok := ctx.Value(requestIdKey).(string)
+	if !ok {
+		return ""
+	}
+	return id
 }
