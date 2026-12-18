@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/shreyasreddy45/olx-api/internal/config"
@@ -16,10 +18,16 @@ func main() {
 	if err != nil {
 		panic(fmt.Sprintf("Error connecting to database: %v", err))
 	}
+	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		AddSource: true,
+		Level:     slog.LevelDebug,
+	})
+	logger := slog.New(handler)
+	slog.SetDefault(logger)
 	fmt.Println("Connected to database successfully")
 	fmt.Println("starting server on port", cfg.Port)
 
-	ls := handlers.NewListingHandler(db)
+	ls := handlers.NewListingHandler(db, logger)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", handlers.HealthHandler)

@@ -3,7 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -19,19 +19,23 @@ type listing struct {
 }
 
 type ListingHandler struct {
-	db *sql.DB
+	db     *sql.DB
+	logger *slog.Logger
 }
 
-func NewListingHandler(db *sql.DB) *ListingHandler {
+func NewListingHandler(db *sql.DB, logger *slog.Logger) *ListingHandler {
 	return &ListingHandler{
-		db: db,
+		db:     db,
+		logger: logger,
 	}
 }
 
 func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
-	rows, err := lh.db.Query("Select * from listings")
+	ctx := r.Context()
+	rows, err := lh.db.QueryContext(ctx, "Select * from listings")
 	if err != nil {
+		lh.logger.Error("query listing error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -40,9 +44,11 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var l listing
 		if err := rows.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.City, &l.CreatedAt, &l.Status); err != nil {
+			lh.logger.Error("the scan error while getting from db", "error", err)
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
+		lh.logger.Info("listing fecthced", "total", len(listings))
 		listings = append(listings, l)
 	}
 	if err := rows.Err(); err != nil {
@@ -56,11 +62,16 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	id := r.PathValue("id")
-	_, err := lh.db.Exec(
+	lh.logger.Debug("debug log", "listing id", id)
+	lh.logger.Info("starting query", "listing id", id)
+	lh.logger.Warn("warn log", "listing warn", id)
+
+	_, err := lh.db.ExecContext(ctx,
 		"DELETE FROM listings where id = $1", id)
 	if err != nil {
-		log.Printf("delete: %v", err)
+		lh.logger.Error("Error in deleting listing", "id", id, "error", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
